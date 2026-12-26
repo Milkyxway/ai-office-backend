@@ -47,6 +47,11 @@ const server = createServer(async (req, res) => {
       const task = store.tasks.get(path.slice('/office/tasks/'.length));
       return reply(res, task ? 200 : 404, task || { error: '任务不存在' });
     }
+    if (req.method === 'POST' && path === '/office/inspection/query') {
+      const input = await body(req);
+      const task = await office.submit({ botId:'inspection', text:'/inspect ' + (input.operation || ''), params:{ operation:input.operation, params:input.params || {} } });
+      return reply(res, 202, task);
+    }
     if (req.method === 'POST' && path === '/office/tasks') {
       return reply(res, 202, await office.submit(await body(req)));
     }

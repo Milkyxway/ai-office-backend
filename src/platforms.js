@@ -1,3 +1,4 @@
+import { InspectionPlatform } from './inspection-platform.js';
 async function postJson(url, body) {
   if (!url) throw new Error('尚未配置业务平台地址');
   const response = await fetch(url, {
@@ -13,6 +14,7 @@ async function postJson(url, body) {
 export function createTools(env = process.env) {
   const demo = (env.OFFICE_MODE || 'demo') === 'demo';
   return {
+    'inspection.query': async ({ text, params }) => new InspectionPlatform(env).run(text, params),
     'data.generate': async ({ text }) => {
       if (demo) return { message: '演示模式：已整理取数需求，未生成或执行真实 SQL。', requirement: text };
       const response = await postJson(

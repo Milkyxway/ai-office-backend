@@ -36,3 +36,8 @@ export async function sendChatText(chatId, text, env = process.env, fetcher = fe
   if (!r.ok || (await r.json()).code !== 0) throw new Error('飞书文本消息发送失败');
   return { delivered: true };
 }
+
+export function botEnvironment(env, botId) {
+  const scoped = env['FEISHU_' + String(botId).toUpperCase() + '_TENANT_TOKEN'];
+  return scoped ? { ...env, FEISHU_TENANT_TOKEN: scoped } : env;
+}

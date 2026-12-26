@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createTools } from './platforms.js';
 import { DataPlatform } from './data-platform.js';
-import { sendExcel, sendChatText } from './feishu-files.js';
+import { sendExcel, sendChatText, botEnvironment } from './feishu-files.js';
 import { join } from 'node:path';
 
 export class Office {
@@ -22,7 +22,7 @@ export class Office {
     const matches = this.bots.filter(b => b.keywords.some(k => text.toLowerCase().includes(k.toLowerCase())));
     return matches.length === 1 ? matches[0] : undefined;
   }
-  async submit({ text, botId, eventId, chatId }) {
+  async submit({ text, botId, eventId, chatId, params }) {
     if (typeof text !== 'string' || !text.trim() || text.length > 8000) throw new Error('请输入有效需求文本');
     const bot = this.route(text, botId);
     if (!bot) throw new Error('无法确定机器人，请使用 /data 或 /ops 指定');
@@ -34,9 +34,15 @@ export class Office {
         const existing = [...this.store.tasks.values()].find(t => t.eventKey === key);
         if (existing) return existing;
       }
+      let contextText = null;
+      if (bot.id === 'inspection' && chatId && !params) {
+        const previous = [...this.store.tasks.values()].reverse().find(t => t.botId === bot.id && t.chatId === chatId && t.status === 'awaiting_clarification');
+        const supplement = /^(?:\/inspect\s*)?(?:station=|site_code=|id=|上周|本周|上月|本月|最近|\d{4}[-年])/.test(text.trim());
+        if (previous && supplement) contextText = previous.text + '；补充：' + text.replace(/^\/inspect\s*/, '');
+      }
       const task = {
         id: randomUUID(), botId: bot.id, tool: bot.tool, text: text.trim(),
-        chatId: chatId || null, eventKey: key, status: 'queued',
+        chatId: chatId || null, contextText, params: params || null, eventKey: key, status: 'queued',
         createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
       };
       await this.store.put(task);
@@ -52,13 +58,13 @@ export class Office {
     let current = { ...task, status: 'running', updatedAt: new Date().toISOString() };
     await this.store.put(current);
     try {
-      const text = task.text.replace(/^\/\w+\s*/, '');
+      const text = (task.contextText || task.text).replace(/^\/\w+\s*/, '');
       if (bot.tool === 'data.generate') {
         const preview = await this.data.generate(text);
         current = { ...current, status: 'awaiting_confirmation', preview };
       } else {
-        const result = await this.tools[bot.tool]({ text, taskId: task.id });
-        current = { ...current, status: 'completed', result };
+        const result = await this.tools[bot.tool]({ text, taskId: task.id, params: task.params || {} });
+        current = { ...current, status: result.clarification ? 'awaiting_clarification' : 'completed', result };
       }
     } catch (e) {
       current = { ...current, status: 'failed', error: e.message };
@@ -72,7 +78,7 @@ export class Office {
           '\n确认执行请输入 /confirm ' + task.id;
       }
       let delivery;
-      try { delivery = await sendChatText(task.chatId, `[${bot.name}] 任务 ${task.id}\n` + message, this.env); }
+      try { delivery = await sendChatText(task.chatId, `[${bot.name}] 任务 ${task.id}\n` + message, botEnvironment(this.env, bot.id)); }
       catch { delivery = { delivered: false, reason: '群消息发送失败' }; }
       const latest = this.store.tasks.get(task.id);
       if (latest?.status === current.status) await this.store.put({ ...latest, delivery, updatedAt: new Date().toISOString() });
@@ -110,7 +116,7 @@ export class Office {
       } });
       if (excel && task.chatId) {
         let delivery;
-        try { delivery = await sendExcel(task.chatId, excel, this.resultDir, this.env); }
+        try { delivery = await sendExcel(task.chatId, excel, this.resultDir, botEnvironment(this.env, task.botId)); }
         catch { delivery = { delivered: false, reason: '飞书文件发送失败' }; }
         await save({ fileDelivery: delivery });
       }

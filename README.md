@@ -47,3 +47,49 @@ npm start
 - POST /feishu/events/:botId
 
 config/bots.json 定义员工。运维机器人保留示例适配。任务历史采用单进程 JSONL 持久化，重启后未完成任务标记 interrupted，避免自动重复创建平台任务。已生成的待确认草稿可继续确认。尚未实现多实例队列、模板参数匹配、文件发送重试及正式飞书接入服务。任务记录和 Excel 包含业务数据，按实际部署要求管理存储。
+
+## 5G 巡检机器人
+
+已注册 inspection 员工，飞书命令 /inspect。平台接口均为只读查询。
+
+| 意图 | 平台路径（GET /api/external 下） |
+|---|---|
+| health | /health |
+| sites | /sites |
+| site | /sites/{site_code} |
+| status | /inspection-status |
+| statistics | /statistics |
+| cqt | /cqt-records |
+| cqtDetail | /cqt-records/{id} |
+| wireless | /wireless-quality |
+
+### 自然语言
+
+- /inspect 查询太湖滨湖上周巡检进度
+- /inspect 查询太湖滨湖本季度完成率
+- /inspect 查询最近7天无线质量
+- /inspect 查询场所编码为100的场所详情
+
+本地解析器识别常见时间表达、意图、站点和编号。通过 INSPECTION_STATIONS 配置站点名称 JSON 数组，例如 ["太湖滨湖"]，以便从自然语言识别名称。站点也可显式写成 station=太湖滨湖。相对日期使用服务本地时间，周一为一周开始。统计的 month 为季度初至当月累计，不能直接表示任意一周。
+
+缺少时间或关键编号、多意图及不支持的统计周期会要求补充。飞书同一会话可用 /inspect 上周 或 /inspect station=太湖滨湖 补充。复杂问法建议配置可选的语义模型。INSPECTION_NLU_URL 为兼容 chat completions 的完整请求地址，INSPECTION_NLU_MODEL 为模型名，INSPECTION_NLU_API_KEY 为可选调用凭据。启用后会把用户问题和配置的站点目录发送至该模型服务。模型返回的操作和参数仍由平台适配器校验，不能凭空添加站名、场所或记录编号。模型异常时任务报错，不自动调用平台。
+
+### 结构化调用
+
+POST /office/inspection/query，示例请求体
+
+```json
+{"operation":"statistics","params":{"period":"quarter","date":"2026-Q3","station":"太湖滨湖"}}
+```
+
+返回 Office 任务 ID。通过 GET /office/tasks/:id 查询意图、参数及完整平台结果。也可在飞书使用 /inspect statistics period=quarter date=2026-Q3 station=太湖滨湖。
+
+### 配置
+
+- OFFICE_MODE=live 启用真实平台调用，默认 demo 不访问平台。
+- INSPECTION_BASE_URL 填平台基础地址，不带 /api/external。
+- INSPECTION_API_KEY 填巡检平台 API Key。
+- FEISHU_INSPECTION_TENANT_TOKEN 使用巡检飞书应用的有效令牌。取数可单独配置 FEISHU_DATA_TENANT_TOKEN。当前令牌由已有飞书接入服务提供，尚未实现 App ID / Secret 换取和续期。
+- 飞书应用的 App ID / Secret 与巡检平台 API Key 是不同配置。不要提交到 Git 或贴在聊天中。
+
+目前用模拟接口测试了全部八个路径、中文参数编码和意图解析。真实巡检平台及飞书应用尚未联调。

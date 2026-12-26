@@ -5,7 +5,12 @@
     "project": "自动化取数",
     "description": "整理取数需求并生成 SQL 草稿",
     "command": "/data",
-    "keywords": ["取数", "查询数据", "查数据", "SQL"],
+    "keywords": [
+      "取数",
+      "查询数据",
+      "查数据",
+      "SQL"
+    ],
     "tool": "data.generate",
     "replyEnv": "FEISHU_DATA_WEBHOOK"
   },
@@ -15,8 +20,29 @@
     "project": "运维管理",
     "description": "请求运维周报平台生成周报",
     "command": "/ops",
-    "keywords": ["运维周报", "生成周报"],
+    "keywords": [
+      "运维周报",
+      "生成周报"
+    ],
     "tool": "ops.weekly",
     "replyEnv": "FEISHU_OPS_WEBHOOK"
+  },
+  {
+    "id": "inspection",
+    "name": "5G巡检员工",
+    "project": "5G巡检平台",
+    "description": "查询场所、巡检进度、CQT 和无线质量统计",
+    "command": "/inspect",
+    "keywords": [
+      "5G巡检",
+      "巡检完成率",
+      "巡检进度",
+      "巡检状态",
+      "CQT",
+      "无线质量",
+      "信号质量"
+    ],
+    "tool": "inspection.query",
+    "replyEnv": "FEISHU_INSPECTION_WEBHOOK"
   }
 ]
