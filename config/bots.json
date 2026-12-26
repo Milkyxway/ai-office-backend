@@ -1,0 +1,22 @@
+[
+  {
+    "id": "data",
+    "name": "取数员工",
+    "project": "自动化取数",
+    "description": "整理取数需求并生成 SQL 草稿",
+    "command": "/data",
+    "keywords": ["取数", "查询数据", "查数据", "SQL"],
+    "tool": "data.generate",
+    "replyEnv": "FEISHU_DATA_WEBHOOK"
+  },
+  {
+    "id": "ops",
+    "name": "运维周报员工",
+    "project": "运维管理",
+    "description": "请求运维周报平台生成周报",
+    "command": "/ops",
+    "keywords": ["运维周报", "生成周报"],
+    "tool": "ops.weekly",
+    "replyEnv": "FEISHU_OPS_WEBHOOK"
+  }
+]
