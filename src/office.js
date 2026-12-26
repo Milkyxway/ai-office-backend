@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { createTools, sendFeishu } from './platforms.js';
+import { createTools } from './platforms.js';
+import { DataPlatform } from './data-platform.js';
+import { sendExcel, sendChatText } from './feishu-files.js';
+import { join } from 'node:path';
 
 export class Office {
   constructor(store, bots, env = process.env) {
@@ -8,6 +11,9 @@ export class Office {
     this.env = env;
     this.tools = createTools(env);
     this.inflightEvents = new Map();
+    this.confirming = new Set();
+    this.data = new DataPlatform(env);
+    this.resultDir = join(store.dir, 'results');
   }
   route(text, selected) {
     if (selected) return this.bots.find(b => b.id === selected);
@@ -46,19 +52,70 @@ export class Office {
     let current = { ...task, status: 'running', updatedAt: new Date().toISOString() };
     await this.store.put(current);
     try {
-      const result = await this.tools[bot.tool]({ text: task.text.replace(/^\/\w+\s*/, ''), taskId: task.id });
-      current = { ...current, status: 'completed', result };
+      const text = task.text.replace(/^\/\w+\s*/, '');
+      if (bot.tool === 'data.generate') {
+        const preview = await this.data.generate(text);
+        current = { ...current, status: 'awaiting_confirmation', preview };
+      } else {
+        const result = await this.tools[bot.tool]({ text, taskId: task.id });
+        current = { ...current, status: 'completed', result };
+      }
     } catch (e) {
       current = { ...current, status: 'failed', error: e.message };
     }
     current.updatedAt = new Date().toISOString();
     await this.store.put(current);
     if (task.chatId) {
-      // Group webhook posts to the configured group, not an arbitrary chatId.
+      let message = current.result?.message || current.error;
+      if (current.status === 'awaiting_confirmation') {
+        message = 'SQL 草稿：\n' + current.preview.sql.slice(0, 2500) +
+          '\n确认执行请输入 /confirm ' + task.id;
+      }
       let delivery;
-      try { delivery = await sendFeishu(bot, `[${bot.name}] 任务 ${task.id}\n` + (current.result?.message || current.error), this.env); }
+      try { delivery = await sendChatText(task.chatId, `[${bot.name}] 任务 ${task.id}\n` + message, this.env); }
       catch { delivery = { delivered: false, reason: '群消息发送失败' }; }
-      await this.store.put({ ...current, delivery, updatedAt: new Date().toISOString() });
+      const latest = this.store.tasks.get(task.id);
+      if (latest?.status === current.status) await this.store.put({ ...latest, delivery, updatedAt: new Date().toISOString() });
+    }
+  }
+  async confirm(id, context = {}) {
+    const task = this.store.tasks.get(id);
+    if (!task || task.tool !== 'data.generate') throw new Error('取数任务不存在');
+    if (context.chatId && task.chatId !== context.chatId) throw new Error('会话不匹配');
+    if (context.botId && task.botId !== context.botId) throw new Error('机器人不匹配');
+    if (task.status !== 'awaiting_confirmation' || this.confirming.has(id)) throw new Error('任务不处于待确认状态');
+    this.confirming.add(id);
+    try {
+      const accepted = { ...task, status: 'running', updatedAt: new Date().toISOString() };
+      await this.store.put(accepted);
+      setImmediate(() => this.executeData(accepted).catch(() => {}));
+      return accepted;
+    } finally { this.confirming.delete(id); }
+  }
+  async executeData(task) {
+    let current = task;
+    const save = async patch => {
+      current = { ...current, ...patch, updatedAt: new Date().toISOString() };
+      await this.store.put(current);
+    };
+    try {
+      const reportId = await this.data.create(task.preview);
+      await save({ platformReportId: reportId, stage: 'created' });
+      await this.data.attachAndSubmit(reportId, task.preview.sql);
+      await save({ stage: 'submitted' });
+      const detail = await this.data.waitForResult(reportId);
+      const excel = await this.data.saveExcel(detail, task.id, this.resultDir);
+      await save({ status: 'completed', stage: 'finished', result: {
+        message: excel ? '取数完成，Excel 已保存。' : '演示流程完成，未生成真实 Excel。', excel
+      } });
+      if (excel && task.chatId) {
+        let delivery;
+        try { delivery = await sendExcel(task.chatId, excel, this.resultDir, this.env); }
+        catch { delivery = { delivered: false, reason: '飞书文件发送失败' }; }
+        await save({ fileDelivery: delivery });
+      }
+    } catch (e) {
+      await save({ status: 'failed', error: e.message });
     }
   }
   async recover() {

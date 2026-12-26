@@ -1,10 +1,8 @@
 # AI Office 多机器人后端
 
-第一版可运行原型。使用 Node.js 22+，无第三方依赖。取数和运维是两个示例数字员工，统一维护机器人目录、业务调用与任务记录。默认使用演示模式，不连接真实平台。
+Node.js 22+，无第三方依赖。支持数字员工目录、任务历史、飞书文本事件适配及取数平台业务编排。默认演示模式不会执行真实查询。
 
-## 启动
-
-在本目录运行
+## 本地启动
 
 ```bash
 npm test
@@ -12,56 +10,40 @@ npm run demo
 npm start
 ```
 
-服务默认监听本机 127.0.0.1:3100。环境变量可通过 shell 设置，或用 Node 的 `node --env-file=.env src/server.js` 加载自行填写的 .env。示例配置见 .env.example。
+默认监听 127.0.0.1:3100。可复制 .env.example 为 .env，填写后使用 `node --env-file=.env src/server.js` 启动。Node 不会自动加载 .env。
 
-```bash
-curl http://127.0.0.1:3100/office/bots
-curl -X POST http://127.0.0.1:3100/office/tasks -H 'Content-Type: application/json' -d '{"text":"/data 查询上周各项目订单情况"}'
-curl http://127.0.0.1:3100/office/tasks
-```
+## 取数完整流程
 
-## 结构
+1. POST /office/tasks，提交 {"botId":"data","text":"查询上周各项目订单情况"}。
+2. 后端调用平台 POST /api/report/generateSql，任务进入 awaiting_confirmation。通过 GET /office/tasks/:id 查看 SQL 草稿。
+3. POST /office/tasks/:id/confirm 确认。后端依次调用 /api/report/createtask、/api/report/addsql、/api/report/update（reportState=1）。
+4. 后端轮询 /api/report/detail。状态 2 为完结，3、4 分别为中止和错误。超时会记录平台任务 ID，需在平台核对后处理。
+5. 从详情的 reportLink（或符合文件名格式的 excelData）获取 Excel，保存至 data/results。GET /office/tasks/:id/excel 下载。
+6. 飞书事件产生的任务通过应用消息接口发送文件到原 chatId，发送结果记录在 fileDelivery。上传失败时 Excel 仍保留供下载。
 
-- config/bots.json 定义员工、职责、命令、关键词和业务工具。
-- src/office.js 负责选择机器人、创建任务、执行和记录状态。
-- src/platforms.js 包含平台调用和飞书群消息适配。
-- src/store.js 将单进程任务历史追加到 data/events.jsonl。
-- src/server.js 提供 HTTP 接口及飞书事件的文本消息处理。
-- src/demo.js 和 test/ 提供离线演示及测试。
+飞书文本事件可使用 /confirm 任务UUID 确认，需与原机器人及会话一致。当前原型不提供正式的用户授权和飞书事件验证，生产接入需由现有飞书接入服务承担。群自定义机器人 Webhook 无法发送文件，本版本文件发送使用飞书应用机器人消息接口。
 
-## 接口
+## 真实平台配置
 
-| 方法 | 路径 | 用途 |
-|---|---|---|
-| GET | /health | 服务状态 |
-| GET | /office/bots | 数字员工目录 |
-| POST | /office/tasks | 提交 text，可选 botId |
-| GET | /office/tasks | 查询任务列表 |
-| GET | /office/tasks/:id | 查询任务详情 |
-| POST | /feishu/events/:botId | 接收对应员工的飞书文本事件 |
+- OFFICE_MODE=live
+- DATA_PLATFORM_URL 取数平台基础地址
+- DATA_CUST_ID、DATA_ORG_ID、DATA_REGION 对应平台创建任务所需的用户、组织和区域
+- DATA_FILE_BASE_URL 可选，Excel 文件所在目录 URL。默认使用 DATA_PLATFORM_URL/public/out/
+- DATA_POLL_MS、DATA_TIMEOUT_MS 控制轮询间隔和最长等待
+- FEISHU_TENANT_TOKEN 由现有飞书应用接入服务提供有效的当前应用令牌。此原型不负责令牌获取或续期，单个进程按一个飞书应用处理消息。
+- OPS_WEEKLY_URL 运维平台示例接口地址
 
-任务状态为 queued、running、completed、failed。服务重启时未完成任务标记为 interrupted，避免自动重复调用。任务详情可供未来 AI Office 页面展示。
+飞书消息接口参见 https://open.feishu.cn/document/server-docs/im-v1/message/create 。实际平台可能要求额外字段，Excel 路径、状态定义和应用消息发送均需现场联调。下载限制为 20 MB。
 
-## 飞书接入范围
+## 其他接口
 
-事件入口处理 URL verification 和 im.message.receive_v1 文本事件，按路径选择员工。每个员工对应一个群自定义机器人 Webhook，通过 FEISHU_DATA_WEBHOOK 或 FEISHU_OPS_WEBHOOK 配置，发送完成提示到预先配置的群。没有配置时只记录任务。群 Webhook 固定发往配置群，不能按事件 chatId 动态回复。SQL 草稿仅保存在任务结果中。
+- GET /health
+- GET /office/bots
+- GET /office/tasks
+- POST /office/tasks
+- GET /office/tasks/:id
+- POST /office/tasks/:id/confirm
+- GET /office/tasks/:id/excel
+- POST /feishu/events/:botId
 
-此版本用于本机联调。正式飞书事件接入、应用发布、事件来源校验、加密事件处理和按会话回复需由实际部署的飞书接入服务完成。本项目没有实现这些生产接入能力，请勿直接作为公网回调服务部署。也未接入飞书长连接。
-
-## 业务平台
-
-默认 OFFICE_MODE=demo。设置 OFFICE_MODE=live 后：
-
-- DATA_PLATFORM_URL 为取数平台基础地址。调用现有 POST /api/report/generateSql，提交 requirement，读取 data.sql 和 data.taskName。依据所提供项目的代码实现，实际部署仍需验证接口可用性。当前只生成 SQL 草稿，尚未创建或执行取数任务。
-- OPS_WEEKLY_URL 为运维周报业务接口地址。当前适配约定 POST {"requirement":"...","requestId":"..."}，响应可含 message 和 reference。此约定为示例，需按真实平台修改。
-
-新增员工时在 config/bots.json 增加定义，并在 src/platforms.js 注册对应工具。关键词路由仅用于初步演示，多个员工同时匹配时要求用户指定命令。
-
-## 后续实施
-
-1. 对接现有机器人后端和真实运维平台接口，确认群与员工的对应关系。
-2. 根据真实模板口径实现参数追问、确认、任务提交及结果回传。
-3. 将单进程文件记录迁移到适合部署规模的持久化任务存储和队列。
-4. 基于员工目录和任务接口建设 AI Office 管理页面及 3D 展示。
-
-任务记录含用户输入和可能生成的 SQL。演示数据保存在本机 data 目录。当前没有多实例调度、自动重试或管理界面。
+config/bots.json 定义员工。运维机器人保留示例适配。任务历史采用单进程 JSONL 持久化，重启后未完成任务标记 interrupted，避免自动重复创建平台任务。已生成的待确认草稿可继续确认。尚未实现多实例队列、模板参数匹配、文件发送重试及正式飞书接入服务。任务记录和 Excel 包含业务数据，按实际部署要求管理存储。

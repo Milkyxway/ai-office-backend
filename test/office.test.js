@@ -20,6 +20,9 @@ test('routes, deduplicates events and persists completed tasks', async () => {
       office.submit({ text: '/data 查询数据', eventId: 'event-1' })
     ]);
     assert.equal(a.id, b.id);
+    for (let i = 0; i < 100 && store.tasks.get(a.id)?.status !== 'awaiting_confirmation'; i++) await setTimeout(10);
+    assert.equal(store.tasks.get(a.id).status, 'awaiting_confirmation');
+    await office.confirm(a.id);
     for (let i = 0; i < 100 && store.tasks.get(a.id)?.status !== 'completed'; i++) await setTimeout(10);
     assert.equal(store.tasks.get(a.id).status, 'completed');
     const restored = await new Store(dir).init();

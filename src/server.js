@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { join, basename } from 'node:path';
 import { Store } from './store.js';
 import { Office } from './office.js';
 
@@ -32,6 +33,16 @@ const server = createServer(async (req, res) => {
     if (req.method === 'GET' && path === '/office/tasks') {
       return reply(res, 200, [...store.tasks.values()].reverse());
     }
+    const confirmMatch = path.match(/^\/office\/tasks\/([^/]+)\/confirm$/);
+    if (req.method === 'POST' && confirmMatch) return reply(res, 202, await office.confirm(confirmMatch[1]));
+    const excelMatch = path.match(/^\/office\/tasks\/([^/]+)\/excel$/);
+    if (req.method === 'GET' && excelMatch) {
+      const excel = store.tasks.get(excelMatch[1])?.result?.excel;
+      if (!excel || basename(excel.name) !== excel.name) return reply(res, 404, { error: 'Excel 不存在' });
+      const bytes = await readFile(join(office.resultDir, excel.name));
+      res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-disposition': 'attachment; filename="' + excel.name + '"' });
+      res.end(bytes); return;
+    }
     if (req.method === 'GET' && path.startsWith('/office/tasks/')) {
       const task = store.tasks.get(path.slice('/office/tasks/'.length));
       return reply(res, task ? 200 : 404, task || { error: '任务不存在' });
@@ -50,6 +61,11 @@ const server = createServer(async (req, res) => {
       const content = JSON.parse(message.content || '{}');
       const eventId = event.header?.event_id || message.message_id;
       if (!eventId) return reply(res, 400, { error: '缺少事件标识' });
+      const confirm = typeof content.text === 'string' && content.text.trim().match(/^\/confirm\s+([a-f0-9-]+)$/i);
+      if (confirm) {
+        const task = await office.confirm(confirm[1], { botId, chatId: message.chat_id });
+        return reply(res, 200, { ok: true, taskId: task.id });
+      }
       const task = await office.submit({ botId, text: content.text, eventId, chatId: message.chat_id });
       return reply(res, 200, { ok: true, taskId: task.id });
     }
