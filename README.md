@@ -93,3 +93,9 @@ POST /office/inspection/query，示例请求体
 - 飞书应用的 App ID / Secret 与巡检平台 API Key 是不同配置。不要提交到 Git 或贴在聊天中。
 
 目前用模拟接口测试了全部八个路径、中文参数编码和意图解析。真实巡检平台及飞书应用尚未联调。
+
+### DeepSeek 配置
+
+服务启动时自动读取项目根目录的 .env，已有进程环境变量优先。巡检语义解析支持官方 Chat Completions 地址 `https://api.deepseek.com/chat/completions`，默认示例模型为 `deepseek-flash`。在本地 .env 填写 DEEPSEEK_API_KEY 即可使用项目级配置。也可通过 INSPECTION_NLU_URL、INSPECTION_NLU_MODEL、INSPECTION_NLU_API_KEY 覆盖巡检模型配置。
+
+本机工作区的 .env 已按用户要求从所提供取数项目的 DeepSeek 直连配置填入一个密钥。该文件被 Git 忽略，不包含在 ZIP 或仓库中。密钥有效性尚未通过真实请求验证。启用模型会将巡检问题和站点目录发送给所配置的模型服务，即使巡检业务平台处于 demo 模式。请按实际数据使用要求配置。

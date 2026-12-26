@@ -1,6 +1,12 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../.env', import.meta.url)));
+} catch (e) {
+  if (e.code !== 'ENOENT') throw e;
+}
 import { Store } from './store.js';
 import { Office } from './office.js';
 

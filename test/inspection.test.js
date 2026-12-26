@@ -35,8 +35,18 @@ test('Chinese intent resolves time and known station without inventing filters',
  assert.ok(interpretInspection('巡检进度和无线质量',{}, {},now).clarification);
 });
 test('model output cannot invent a station',async()=>{
- const result=await interpretWithModel('查询本月完成率',{}, {INSPECTION_NLU_URL:'http://example.test'},async()=>Response.json({
+ const result=await interpretWithModel('查询本月完成率',{}, {INSPECTION_NLU_URL:'http://example.test',INSPECTION_NLU_MODEL:'test-model'},async()=>Response.json({
   choices:[{message:{content:JSON.stringify({operation:'statistics',params:{station:'虚构站'}})}}]
  }));
  assert.ok(result.clarification);
+});
+
+test('DeepSeek project key enables official chat endpoint',async()=>{
+ const result=await interpretWithModel('查询本月完成率',{}, {DEEPSEEK_API_KEY:'test-placeholder'},async(url,opts)=>{
+  assert.equal(url,'https://api.deepseek.com/chat/completions');
+  assert.equal(JSON.parse(opts.body).model,'deepseek-flash');
+  assert.equal(opts.headers.Authorization,'Bearer test-placeholder');
+  return Response.json({choices:[{message:{content:JSON.stringify({operation:'statistics',params:{period:'month'}})}}]});
+ });
+ assert.equal(result.operation,'statistics');
 });
