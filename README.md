@@ -128,3 +128,5 @@ POST /office/inspection/query，示例请求体
 配置 LINGXI_BASE_URL，默认文档内网地址 http://172.16.166.199。也可设置为文档中的正式外网地址。LINGXI_ADMIN_TOKEN 需为平台提供的有效 admin 登录令牌。未提供令牌时真实查询会报错。文档未给出登录和令牌续期接口，当前版本不自动登录。OFFICE_MODE=live 时调用平台，默认 demo。测试使用模拟响应，尚未与真实平台联调。
 
 支持 /lingxi 查询上周使用概览、/lingxi 查询最近7天按钮点击 等问法。缺少时间范围时追问。结构化入口为 POST /office/lingxi/query，例如 {"operation":"overview","params":{"start_date":"2026-08-01","end_date":"2026-08-07"}}。
+
+取数机器人可通过 FEISHU_DATA_APP_ID 和 FEISHU_DATA_APP_SECRET 配置自建应用。发送消息或文件时按需获取并缓存飞书应用令牌。凭据仅放在本地 .env 或部署环境变量中。飞书事件接入仍需按实际应用配置完成。

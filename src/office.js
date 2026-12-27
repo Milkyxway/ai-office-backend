@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { createTools } from './platforms.js';
 import { DataPlatform } from './data-platform.js';
-import { sendExcel, sendChatText, botEnvironment } from './feishu-files.js';
+import { sendExcel, sendChatText } from './feishu-files.js';
+import { resolveBotEnvironment } from './feishu-tokens.js';
 import { join } from 'node:path';
 
 export class Office {
@@ -79,7 +80,7 @@ export class Office {
           '\n确认执行请输入 /confirm ' + task.id;
       }
       let delivery;
-      try { delivery = await sendChatText(task.chatId, `[${bot.name}] 任务 ${task.id}\n` + message, botEnvironment(this.env, bot.id)); }
+      try { delivery = await sendChatText(task.chatId, `[${bot.name}] 任务 ${task.id}\n` + message, await resolveBotEnvironment(this.env, bot.id)); }
       catch { delivery = { delivered: false, reason: '群消息发送失败' }; }
       const latest = this.store.tasks.get(task.id);
       if (latest?.status === current.status) await this.store.put({ ...latest, delivery, updatedAt: new Date().toISOString() });
@@ -117,7 +118,7 @@ export class Office {
       } });
       if (excel && task.chatId) {
         let delivery;
-        try { delivery = await sendExcel(task.chatId, excel, this.resultDir, botEnvironment(this.env, task.botId)); }
+        try { delivery = await sendExcel(task.chatId, excel, this.resultDir, await resolveBotEnvironment(this.env, task.botId)); }
         catch { delivery = { delivered: false, reason: '飞书文件发送失败' }; }
         await save({ fileDelivery: delivery });
       }
