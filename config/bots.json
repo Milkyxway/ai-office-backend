@@ -17,7 +17,7 @@
   },
   {
     "id": "inspection",
-    "name": "5G巡检",
+    "name": "5G巡检专员",
     "project": "5G巡检平台",
     "description": "查询场所、巡检进度、CQT 和无线质量统计",
     "command": "/inspect",
@@ -36,7 +36,7 @@
   },
   {
     "id": "boss",
-    "name": "Boss支撑",
+    "name": "BOSS支撑专员",
     "project": "BOSS支撑平台",
     "description": "对应业务服务开发中，预留员工工位。",
     "command": "/boss",
