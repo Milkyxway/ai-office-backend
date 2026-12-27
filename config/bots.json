@@ -53,14 +53,13 @@
     "name": "灵锡营销助手",
     "gender": "female",
     "project": "灵锡平台",
-    "description": "理解自然语言并查询平台日常使用与埋点分析。接口待接入。",
+    "description": "查询灵锡 PC 使用概览、用户排行、点击趋势、岗位和年报统计。",
     "command": "/lingxi",
     "keywords": [
       "灵锡",
       "营销助手",
       "埋点分析"
     ],
-    "tool": "lingxi.query",
-    "availability": "integrating"
+    "tool": "lingxi.query"
   }
 ]

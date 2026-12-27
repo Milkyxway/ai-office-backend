@@ -1,11 +1,67 @@
 {
   "operations": {
-    "usage": {
-      "description": "平台日常使用情况汇总",
-      "parameters": ["start_date", "end_date", "event", "page", "page_size"],
-      "method": "POST",
-      "url": "",
-      "parameterMap": {}
+    "overview": {
+      "description": "PC 访问量、点击量、活跃人数概览",
+      "parameters": ["start_date", "end_date"],
+      "required": ["start_date", "end_date"],
+      "path": "/api/tracking/overview",
+      "method": "GET",
+      "parameterMap": {"start_date":"startDate","end_date":"endDate"},
+      "fixed": {"clientType":"pc"}
+    },
+    "users": {
+      "description": "用户活跃度排行",
+      "parameters": ["start_date", "end_date"],
+      "required": ["start_date", "end_date"],
+      "path": "/api/tracking/users",
+      "method": "GET",
+      "parameterMap": {"start_date":"startDate","end_date":"endDate"},
+      "fixed": {"clientType":"pc"}
+    },
+    "clicks": {
+      "description": "按钮点击统计",
+      "parameters": ["start_date", "end_date"],
+      "required": ["start_date", "end_date"],
+      "path": "/api/tracking/clicks",
+      "method": "GET",
+      "parameterMap": {"start_date":"startDate","end_date":"endDate"},
+      "fixed": {"clientType":"pc"}
+    },
+    "trend": {
+      "description": "按天趋势",
+      "parameters": ["start_date", "end_date"],
+      "required": ["start_date", "end_date"],
+      "path": "/api/tracking/trend",
+      "method": "GET",
+      "parameterMap": {"start_date":"startDate","end_date":"endDate"},
+      "fixed": {"clientType":"pc"}
+    },
+    "positions": {
+      "description": "岗位使用占比",
+      "parameters": ["start_date", "end_date"],
+      "required": ["start_date", "end_date"],
+      "path": "/api/tracking/positions",
+      "method": "GET",
+      "parameterMap": {"start_date":"startDate","end_date":"endDate"},
+      "fixed": {"clientType":"pc"}
+    },
+    "staffPositions": {
+      "description": "全员表各岗位人数，岗位占比分母",
+      "parameters": [],
+      "required": [],
+      "path": "/api/tracking/staff-positions",
+      "method": "GET",
+      "parameterMap": {},
+      "fixed": {}
+    },
+    "annualReportView": {
+      "description": "年度报告查看统计",
+      "parameters": ["start_date", "end_date"],
+      "required": ["start_date", "end_date"],
+      "path": "/api/tracking/annual-report-view",
+      "method": "GET",
+      "parameterMap": {"start_date":"startDate","end_date":"endDate"},
+      "fixed": {}
     }
   }
 }

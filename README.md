@@ -111,8 +111,20 @@ POST /office/inspection/query，示例请求体
 
 ## 灵锡营销助手
 
-已预留女性员工、/lingxi 入口和语义解析。通用模型调用位于 src/semantic-query.js，时间解析位于 src/natural-time.js。5G 与灵锡共用模型调用能力。
+已接入 PC 埋点分析文档中的 7 个查询接口。通用语义模型调用位于 src/semantic-query.js，时间解析位于 src/natural-time.js。机器人命令 /lingxi。
 
-config/lingxi.json 目前仅定义建议的 usage 意图及标准参数，实际 URL、请求方法和字段映射需依据灵锡接口文档确认。未配置真实接口时不会调用平台。配置可用 LINGXI_CONFIG_PATH 指定。当前示例仅支持 JSON POST 或 GET 查询，实际鉴权和响应解释需按文档补充。
+| 意图 | 查询 |
+|---|---|
+| overview | 访问量、点击量、活跃人数 |
+| users | 用户活跃排行 |
+| clicks | 按钮点击统计 |
+| trend | 每日趋势 |
+| positions | 岗位使用占比 |
+| staffPositions | 全员岗位人数 |
+| annualReportView | 年报查看统计 |
 
-本地规则支持常见时间范围；已配置 DeepSeek 时使用模型提取意图和参数。缺少时间范围会追问。生产接口契约尚未确认。
+除岗位人数外需要开始和结束日期。前五项固定 clientType=pc，年报接口不传该参数。点击上报 /api/tracking/track 不由查询机器人调用。
+
+配置 LINGXI_BASE_URL，默认文档内网地址 http://172.16.166.199。也可设置为文档中的正式外网地址。LINGXI_ADMIN_TOKEN 需为平台提供的有效 admin 登录令牌。未提供令牌时真实查询会报错。文档未给出登录和令牌续期接口，当前版本不自动登录。OFFICE_MODE=live 时调用平台，默认 demo。测试使用模拟响应，尚未与真实平台联调。
+
+支持 /lingxi 查询上周使用概览、/lingxi 查询最近7天按钮点击 等问法。缺少时间范围时追问。结构化入口为 POST /office/lingxi/query，例如 {"operation":"overview","params":{"start_date":"2026-08-01","end_date":"2026-08-07"}}。
