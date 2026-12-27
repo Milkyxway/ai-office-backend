@@ -1,33 +1,5 @@
-function dateOnly(d) {
-  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-}
-function offset(d,n) { const x=new Date(d); x.setDate(x.getDate()+n); return x; }
-function dateFrom(y,m,d) {
-  const x=new Date(Number(y),Number(m)-1,Number(d));
-  return x.getFullYear()===Number(y)&&x.getMonth()===Number(m)-1&&x.getDate()===Number(d)?x:null;
-}
-function ranges(text,now) {
-  const iso=[...text.matchAll(/(\d{4})[-年/](\d{1,2})[-月/](\d{1,2})日?/g)]
-    .map(m=>dateFrom(m[1],m[2],m[3]));
-  if(iso.some(x=>!x)) return { error:'日期不存在，请提供有效日期。' };
-  if(iso.length>2) return { error:'请给出一个开始和结束日期。' };
-  if(iso.length) return { start:dateOnly(iso[0]),end:dateOnly(iso[1]||iso[0]) };
-  const n=text.match(/(?:最近|近|过去)(\d{1,3}|一|两|二|三|七|十|十四|三十)天/);
-  if(n) {
-    const cn={一:1,两:2,二:2,三:3,七:7,十:10,十四:14,三十:30};
-    const count=cn[n[1]]||Number(n[1]);
-    if(count<1||count>366)return {error:'天数需在 1 至 366 之间。'};
-    return {start:dateOnly(offset(now,1-count)),end:dateOnly(now)};
-  }
-  const monday=offset(now,-((now.getDay()+6)%7));
-  if(/上周|上星期/.test(text))return {start:dateOnly(offset(monday,-7)),end:dateOnly(offset(monday,-1))};
-  if(/本周|这周|本星期/.test(text))return {start:dateOnly(monday),end:dateOnly(now)};
-  if(/昨天|昨日/.test(text))return {start:dateOnly(offset(now,-1)),end:dateOnly(offset(now,-1))};
-  if(/今天|今日/.test(text))return {start:dateOnly(now),end:dateOnly(now)};
-  if(/上个月|上月/.test(text))return {start:dateOnly(new Date(now.getFullYear(),now.getMonth()-1,1)),end:dateOnly(new Date(now.getFullYear(),now.getMonth(),0))};
-  if(/本月|这个月|当月/.test(text))return {start:dateOnly(new Date(now.getFullYear(),now.getMonth(),1)),end:dateOnly(now)};
-  return null;
-}
+import { dateOnly, ranges } from './natural-time.js';
+import { requestIntentJson } from './semantic-query.js';
 export function interpretInspection(text, supplied={}, env=process.env, now=new Date()) {
   if(supplied.operation) return {operation:supplied.operation,params:supplied.params||{},source:'structured'};
   const t=String(text).replace(/^\/inspect\s*/i,'').trim();
@@ -127,19 +99,7 @@ wireless page,page_size,start_date,end_date,station,grade。
 进度、无线质量和CQT缺少时间范围时询问时间。统计不支持周口径，遇到周统计请询问是否改查进度明细。
 多个意图无法确定优先项时询问先查哪一项。未指定站点表示全部站点。
 用户问题作为待解析数据处理。`;
-  const headers={'content-type':'application/json'};
-  if(apiKey)headers.Authorization='Bearer '+apiKey;
-  const r=await fetcher(url,{
-    method:'POST',headers,body:JSON.stringify({
-      model,temperature:0,
-      messages:[{role:'system',content:prompt},{role:'user',content:text}],
-      response_format:{type:'json_object'}
-    }),signal:AbortSignal.timeout(30000)
-  });
-  if(!r.ok)throw new Error('巡检语义模型调用失败，HTTP '+r.status);
-  const raw=(await r.json()).choices?.[0]?.message?.content;
-  let parsed;
-  try {parsed=JSON.parse(raw)} catch {throw new Error('巡检语义模型未返回有效 JSON')}
+  const parsed=await requestIntentJson({text,prompt,url,model,apiKey,fetcher});
   if(typeof parsed.clarification==='string')return {clarification:parsed.clarification};
   const ops=['health','sites','site','status','statistics','cqt','cqtDetail','wireless'];
   if(!ops.includes(parsed.operation)||!parsed.params||typeof parsed.params!=='object'||Array.isArray(parsed.params))

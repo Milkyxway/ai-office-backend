@@ -108,3 +108,11 @@ POST /office/inspection/query，示例请求体
 仅保留取数、5G巡检、Boss支撑。Boss支撑的任务入口暂不可用。取数平台地址已在 .env.example 配置为 http://172.16.179.2:7002，本机 .env 同步设置。真实执行仍需 OFFICE_MODE=live 和取数任务所属用户、组织及区域配置。
 
 5G 巡检平台基础地址已配置为 http://172.16.176.71:5189。员工目录包含 gender 字段，智能取数师和 Boss支撑 为 female，5G巡检为 male。真实平台调用仍需配置巡检 API Key 并启用 live 模式。
+
+## 灵锡营销助手
+
+已预留女性员工、/lingxi 入口和语义解析。通用模型调用位于 src/semantic-query.js，时间解析位于 src/natural-time.js。5G 与灵锡共用模型调用能力。
+
+config/lingxi.json 目前仅定义建议的 usage 意图及标准参数，实际 URL、请求方法和字段映射需依据灵锡接口文档确认。未配置真实接口时不会调用平台。配置可用 LINGXI_CONFIG_PATH 指定。当前示例仅支持 JSON POST 或 GET 查询，实际鉴权和响应解释需按文档补充。
+
+本地规则支持常见时间范围；已配置 DeepSeek 时使用模型提取意图和参数。缺少时间范围会追问。生产接口契约尚未确认。

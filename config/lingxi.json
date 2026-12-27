@@ -1,0 +1,11 @@
+{
+  "operations": {
+    "usage": {
+      "description": "平台日常使用情况汇总",
+      "parameters": ["start_date", "end_date", "event", "page", "page_size"],
+      "method": "POST",
+      "url": "",
+      "parameterMap": {}
+    }
+  }
+}

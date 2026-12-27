@@ -36,7 +36,7 @@ export class Office {
         if (existing) return existing;
       }
       let contextText = null;
-      if (bot.id === 'inspection' && chatId && !params) {
+      if (['inspection','lingxi'].includes(bot.id) && chatId && !params) {
         const previous = [...this.store.tasks.values()].reverse().find(t => t.botId === bot.id && t.chatId === chatId && t.status === 'awaiting_clarification');
         const supplement = /^(?:\/inspect\s*)?(?:station=|site_code=|id=|上周|本周|上月|本月|最近|\d{4}[-年])/.test(text.trim());
         if (previous && supplement) contextText = previous.text + '；补充：' + text.replace(/^\/inspect\s*/, '');

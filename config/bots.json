@@ -47,5 +47,20 @@
     "tool": "boss.pending",
     "availability": "developing",
     "gender": "female"
+  },
+  {
+    "id": "lingxi",
+    "name": "灵锡营销助手",
+    "gender": "female",
+    "project": "灵锡平台",
+    "description": "理解自然语言并查询平台日常使用与埋点分析。接口待接入。",
+    "command": "/lingxi",
+    "keywords": [
+      "灵锡",
+      "营销助手",
+      "埋点分析"
+    ],
+    "tool": "lingxi.query",
+    "availability": "integrating"
   }
 ]
