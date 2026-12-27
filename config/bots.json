@@ -1,7 +1,7 @@
 [
   {
     "id": "data",
-    "name": "取数",
+    "name": "智能取数师",
     "project": "自动化取数",
     "description": "理解取数需求，调用自动化取数平台生成 SQL、创建任务并获取 Excel",
     "command": "/data",
@@ -12,7 +12,8 @@
       "SQL"
     ],
     "tool": "data.generate",
-    "replyEnv": "FEISHU_DATA_WEBHOOK"
+    "replyEnv": "FEISHU_DATA_WEBHOOK",
+    "gender": "female"
   },
   {
     "id": "inspection",
@@ -30,7 +31,8 @@
       "信号质量"
     ],
     "tool": "inspection.query",
-    "replyEnv": "FEISHU_INSPECTION_WEBHOOK"
+    "replyEnv": "FEISHU_INSPECTION_WEBHOOK",
+    "gender": "male"
   },
   {
     "id": "boss",
@@ -43,6 +45,7 @@
       "Boss支撑"
     ],
     "tool": "boss.pending",
-    "availability": "developing"
+    "availability": "developing",
+    "gender": "female"
   }
 ]

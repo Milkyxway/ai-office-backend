@@ -34,7 +34,7 @@ const server = createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && path === '/health') return reply(res, 200, { ok: true });
     if (req.method === 'GET' && path === '/office/bots') {
-      return reply(res, 200, bots.map(({ id, name, project, description, command, tool, availability }) => ({ id, name, project, description, command, tool, availability })));
+      return reply(res, 200, bots.map(({ id, name, project, description, command, tool, availability, gender }) => ({ id, name, project, description, command, tool, availability, gender })));
     }
     if (req.method === 'GET' && path === '/office/tasks') {
       return reply(res, 200, [...store.tasks.values()].reverse());

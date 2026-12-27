@@ -106,3 +106,5 @@ POST /office/inspection/query，示例请求体
 ## 当前员工
 
 仅保留取数、5G巡检、Boss支撑。Boss支撑的任务入口暂不可用。取数平台地址已在 .env.example 配置为 http://172.16.179.2:7002，本机 .env 同步设置。真实执行仍需 OFFICE_MODE=live 和取数任务所属用户、组织及区域配置。
+
+5G 巡检平台基础地址已配置为 http://172.16.176.71:5189。员工目录包含 gender 字段，智能取数师和 Boss支撑 为 female，5G巡检为 male。真实平台调用仍需配置巡检 API Key 并启用 live 模式。
