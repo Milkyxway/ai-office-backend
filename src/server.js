@@ -85,6 +85,7 @@ const server = createServer(async (req, res) => {
     return reply(res, 400, { error: e.message });
   }
 });
-server.listen(Number(process.env.PORT || 3100), '127.0.0.1', () => {
-  console.log('AI Office 后端已启动 http://127.0.0.1:' + server.address().port);
+const host = process.env.HOST || '127.0.0.1';
+server.listen(Number(process.env.PORT || 3100), host, () => {
+  console.log('AI Office 后端已启动 http://' + host + ':' + server.address().port);
 });

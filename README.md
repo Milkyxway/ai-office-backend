@@ -99,3 +99,7 @@ POST /office/inspection/query，示例请求体
 服务启动时自动读取项目根目录的 .env，已有进程环境变量优先。巡检语义解析支持官方 Chat Completions 地址 `https://api.deepseek.com/chat/completions`，默认示例模型为 `deepseek-flash`。在本地 .env 填写 DEEPSEEK_API_KEY 即可使用项目级配置。也可通过 INSPECTION_NLU_URL、INSPECTION_NLU_MODEL、INSPECTION_NLU_API_KEY 覆盖巡检模型配置。
 
 本机工作区的 .env 已按用户要求从所提供取数项目的 DeepSeek 直连配置填入一个密钥。该文件被 Git 忽略，不包含在 ZIP 或仓库中。密钥有效性尚未通过真实请求验证。启用模型会将巡检问题和站点目录发送给所配置的模型服务，即使巡检业务平台处于 demo 模式。请按实际数据使用要求配置。
+
+## 多服务器部署
+
+机器人后端分别调用 DATA_PLATFORM_URL 和 INSPECTION_BASE_URL，运行后端的服务器需要能够访问对应平台地址。若 Office 前端与机器人后端分机部署，在 Office 服务启动环境中设置 OFFICE_BACKEND_URL 为机器人后端地址。后端监听地址由 HOST 和 PORT 配置，默认仅本机。办公室员工目录由 GET /office/bots 同步，5G巡检的员工 ID 为 inspection。

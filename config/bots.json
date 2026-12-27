@@ -29,7 +29,7 @@
   },
   {
     "id": "inspection",
-    "name": "5G巡检员工",
+    "name": "5G巡检",
     "project": "5G巡检平台",
     "description": "查询场所、巡检进度、CQT 和无线质量统计",
     "command": "/inspect",
