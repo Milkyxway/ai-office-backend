@@ -14,7 +14,7 @@ test('routes, deduplicates events and persists completed tasks', async () => {
     const store = await new Store(dir).init();
     const office = new Office(store, bots, { OFFICE_MODE: 'demo' });
     assert.equal(office.route('/data 测试').id, 'data');
-    assert.equal(office.route('取数并生成周报'), undefined);
+    assert.equal(office.route('取数并查CQT'), undefined);
     const [a, b] = await Promise.all([
       office.submit({ text: '/data 查询数据', eventId: 'event-1' }),
       office.submit({ text: '/data 查询数据', eventId: 'event-1' })
@@ -30,6 +30,7 @@ test('routes, deduplicates events and persists completed tasks', async () => {
     assert.equal(restored.tasks.get(a.id).status, 'completed');
     await assert.rejects(office.submit({ text: '' }));
     await assert.rejects(office.submit({ text: '你好', botId: 'missing' }));
+    await assert.rejects(office.submit({ text: '/boss 测试', botId: 'boss' }), /开发中/);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
 

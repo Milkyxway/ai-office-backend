@@ -24,19 +24,7 @@ export function createTools(env = process.env) {
       if (response.code !== 200 || !response.data?.sql) throw new Error('取数平台未返回 SQL');
       return { message: 'SQL 草稿已生成，请在取数平台确认后执行。', sql: response.data.sql, taskName: response.data.taskName };
     },
-    'ops.weekly': async ({ text, taskId }) => {
-      if (demo) return { message: '演示模式：周报请求已接收。', requirement: text };
-      // The operations platform is not supplied. This is the proposed adapter contract.
-      const response = await postJson(env.OPS_WEEKLY_URL, { requirement: text, requestId: taskId });
-      return { message: response.message || '运维平台已响应。', reference: response.reference || null };
-    }
+    'boss.pending': async () => { throw new Error('Boss支撑服务开发中'); }
   };
 }
 
-export async function sendFeishu(bot, text, env = process.env) {
-  const url = env[bot.replyEnv];
-  if (!url) return { delivered: false, reason: '未配置群机器人 Webhook' };
-  const response = await postJson(url, { msg_type: 'text', content: { text } });
-  if ((response.code ?? response.StatusCode ?? 0) !== 0) throw new Error('飞书消息发送失败');
-  return { delivered: true };
-}

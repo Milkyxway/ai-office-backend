@@ -31,7 +31,6 @@ npm start
 - DATA_FILE_BASE_URL 可选，Excel 文件所在目录 URL。默认使用 DATA_PLATFORM_URL/public/out/
 - DATA_POLL_MS、DATA_TIMEOUT_MS 控制轮询间隔和最长等待
 - FEISHU_TENANT_TOKEN 由现有飞书应用接入服务提供有效的当前应用令牌。此原型不负责令牌获取或续期，单个进程按一个飞书应用处理消息。
-- OPS_WEEKLY_URL 运维平台示例接口地址
 
 飞书消息接口参见 https://open.feishu.cn/document/server-docs/im-v1/message/create 。实际平台可能要求额外字段，Excel 路径、状态定义和应用消息发送均需现场联调。下载限制为 20 MB。
 
@@ -46,7 +45,7 @@ npm start
 - GET /office/tasks/:id/excel
 - POST /feishu/events/:botId
 
-config/bots.json 定义员工。运维机器人保留示例适配。任务历史采用单进程 JSONL 持久化，重启后未完成任务标记 interrupted，避免自动重复创建平台任务。已生成的待确认草稿可继续确认。尚未实现多实例队列、模板参数匹配、文件发送重试及正式飞书接入服务。任务记录和 Excel 包含业务数据，按实际部署要求管理存储。
+config/bots.json 定义员工。Boss支撑员工仅预留目录，服务开发中。任务历史采用单进程 JSONL 持久化，重启后未完成任务标记 interrupted，避免自动重复创建平台任务。已生成的待确认草稿可继续确认。尚未实现多实例队列、模板参数匹配、文件发送重试及正式飞书接入服务。任务记录和 Excel 包含业务数据，按实际部署要求管理存储。
 
 ## 5G 巡检机器人
 
@@ -103,3 +102,7 @@ POST /office/inspection/query，示例请求体
 ## 多服务器部署
 
 机器人后端分别调用 DATA_PLATFORM_URL 和 INSPECTION_BASE_URL，运行后端的服务器需要能够访问对应平台地址。若 Office 前端与机器人后端分机部署，在 Office 服务启动环境中设置 OFFICE_BACKEND_URL 为机器人后端地址。后端监听地址由 HOST 和 PORT 配置，默认仅本机。办公室员工目录由 GET /office/bots 同步，5G巡检的员工 ID 为 inspection。
+
+## 当前员工
+
+仅保留取数、5G巡检、Boss支撑。Boss支撑的任务入口暂不可用。取数平台地址已在 .env.example 配置为 http://172.16.179.2:7002，本机 .env 同步设置。真实执行仍需 OFFICE_MODE=live 和取数任务所属用户、组织及区域配置。

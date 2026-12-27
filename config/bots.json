@@ -1,9 +1,9 @@
 [
   {
     "id": "data",
-    "name": "取数员工",
+    "name": "取数",
     "project": "自动化取数",
-    "description": "整理取数需求并生成 SQL 草稿",
+    "description": "理解取数需求，调用自动化取数平台生成 SQL、创建任务并获取 Excel",
     "command": "/data",
     "keywords": [
       "取数",
@@ -13,19 +13,6 @@
     ],
     "tool": "data.generate",
     "replyEnv": "FEISHU_DATA_WEBHOOK"
-  },
-  {
-    "id": "ops",
-    "name": "运维周报员工",
-    "project": "运维管理",
-    "description": "请求运维周报平台生成周报",
-    "command": "/ops",
-    "keywords": [
-      "运维周报",
-      "生成周报"
-    ],
-    "tool": "ops.weekly",
-    "replyEnv": "FEISHU_OPS_WEBHOOK"
   },
   {
     "id": "inspection",
@@ -44,5 +31,18 @@
     ],
     "tool": "inspection.query",
     "replyEnv": "FEISHU_INSPECTION_WEBHOOK"
+  },
+  {
+    "id": "boss",
+    "name": "Boss支撑",
+    "project": "BOSS支撑平台",
+    "description": "对应业务服务开发中，预留员工工位。",
+    "command": "/boss",
+    "keywords": [
+      "BOSS支撑",
+      "Boss支撑"
+    ],
+    "tool": "boss.pending",
+    "availability": "developing"
   }
 ]

@@ -25,7 +25,8 @@ export class Office {
   async submit({ text, botId, eventId, chatId, params }) {
     if (typeof text !== 'string' || !text.trim() || text.length > 8000) throw new Error('请输入有效需求文本');
     const bot = this.route(text, botId);
-    if (!bot) throw new Error('无法确定机器人，请使用 /data 或 /ops 指定');
+    if (!bot) throw new Error('无法确定机器人，请使用 /data、/inspect 或 /boss 指定');
+    if (bot.availability === 'developing') throw new Error(bot.name + '服务开发中，暂不可创建任务');
     if (!this.tools[bot.tool]) throw new Error('机器人未绑定可用业务能力');
     const key = eventId ? bot.id + ':' + eventId : null;
     if (key && this.inflightEvents.has(key)) return this.inflightEvents.get(key);
